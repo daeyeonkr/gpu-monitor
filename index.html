@@ -154,7 +154,6 @@
   .poop.melt{pointer-events:none;animation:poop-melt .7s ease-in forwards;transform-origin:50% 100%;}
   @keyframes poop-melt{40%{transform:scale(1.25,.6);}to{transform:scale(1.9,0);opacity:0;filter:blur(1.5px);}}
   @keyframes poop-drop{from{transform:translateY(-10px) scale(.6);opacity:0;}to{transform:none;opacity:1;}}
-  @media (prefers-reduced-motion:reduce){.cat-lane{display:none;}}
 </style>
 </head>
 <body>
@@ -436,7 +435,8 @@ setInterval(refresh, 120000);
 // koyy001 표 위의 고양이. 오른쪽을 보는 그림을 기준으로 그리고, 왼쪽으로 갈 땐 뒤집는다.
 (function catWalk(){
   const lane = $('catLane');
-  if (!lane || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // 움직임 줄이기를 켠 컴퓨터(윈도우 '애니메이션 효과' 끔 등)에서도 보이게 한다
+  if (!lane) return;
   const cat = document.createElement('div');
   cat.className = 'cat walking';
   cat.innerHTML = `<svg viewBox="0 0 44 32">
