@@ -127,6 +127,29 @@
     .brand span,#stamp .d{display:none;}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+
+  /* koyy001 표 위를 걸어다니는 고양이: 표 윗변을 걷다가 가끔 앉아서 똥을 싸고 간다 (장식, 클릭 안 막음) */
+  .catwalk{position:relative;}
+  .cat-lane{position:absolute;left:0;right:0;top:-31px;height:31px;pointer-events:none;z-index:1;}
+  .cat{position:absolute;left:0;bottom:0;width:44px;height:32px;will-change:transform;}
+  .cat svg{display:block;width:44px;height:32px;overflow:visible;}
+  .cat .fur{fill:var(--text);}
+  .cat .eye{fill:var(--surface);}
+  .cat .nose{fill:#e88a9a;}
+  .cat .legs-a,.cat .legs-b{transform-box:fill-box;transform-origin:50% 0;}
+  .cat.walking .legs-a{animation:cat-step .36s ease-in-out infinite alternate;}
+  .cat.walking .legs-b{animation:cat-step .36s ease-in-out infinite alternate-reverse;}
+  @keyframes cat-step{from{transform:rotate(-22deg);}to{transform:rotate(22deg);}}
+  .cat .body{transition:transform .35s ease;transform-box:view-box;transform-origin:30px 26px;}
+  .cat .tail{transition:transform .35s ease;transform-box:view-box;transform-origin:9px 16px;}
+  .cat.squat .body{transform:translateY(3px) rotate(-8deg);}
+  .cat.squat .tail{transform:rotate(38deg);}
+  .cat.walking .tail{animation:cat-tail 1.1s ease-in-out infinite alternate;}
+  @keyframes cat-tail{from{transform:rotate(-8deg);}to{transform:rotate(10deg);}}
+  .poop{position:absolute;bottom:0;width:14px;height:12px;animation:poop-drop .35s ease-in both;}
+  .poop.gone{opacity:0;transition:opacity 1.2s ease;}
+  @keyframes poop-drop{from{transform:translateY(-10px) scale(.6);opacity:0;}to{transform:none;opacity:1;}}
+  @media (prefers-reduced-motion:reduce){.cat-lane{display:none;}}
 </style>
 </head>
 <body>
@@ -162,7 +185,7 @@
 
   <section>
     <div class="sh"><h2>koyy001 잡<span class="meta" id="koyyMeta"></span></h2></div>
-    <div class="panel"><div class="tbl"><table id="koyy"></table></div><div id="koyyFoot"></div></div>
+    <div class="panel catwalk"><div class="cat-lane" id="catLane" aria-hidden="true"></div><div class="tbl"><table id="koyy"></table></div><div id="koyyFoot"></div></div>
   </section>
 
   <section>
@@ -404,6 +427,66 @@ addEventListener('scroll', () => $('top').classList.toggle('scrolled', scrollY >
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 refresh();
 setInterval(refresh, 120000);
+
+// koyy001 표 위의 고양이. 오른쪽을 보는 그림을 기준으로 그리고, 왼쪽으로 갈 땐 뒤집는다.
+(function catWalk(){
+  const lane = $('catLane');
+  if (!lane || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cat = document.createElement('div');
+  cat.className = 'cat walking';
+  cat.innerHTML = `<svg viewBox="0 0 44 32">
+    <g class="legs-b fur"><rect x="13" y="22" width="3.2" height="9" rx="1.6"/><rect x="29" y="22" width="3.2" height="9" rx="1.6"/></g>
+    <path class="tail" d="M10 18 C3 16 2 8 6 4" fill="none" stroke="var(--text)" stroke-width="3.2" stroke-linecap="round"/>
+    <g class="body">
+      <ellipse class="fur" cx="22" cy="19" rx="13" ry="7.5"/>
+      <g transform="translate(34 11)">
+        <path class="fur" d="M-5 -3 L-4.5 -10.5 L0 -5 Z M3 -5 L6.5 -10.5 L7 -3 Z"/>
+        <circle class="fur" cx="1" cy="1" r="7.2"/>
+        <circle class="eye" cx="0" cy="0" r="1.7"/><circle class="eye" cx="4.4" cy="0" r="1.7"/>
+        <circle class="nose" cx="2.6" cy="3" r="1"/>
+      </g>
+    </g>
+    <g class="legs-a fur"><rect x="16.5" y="22" width="3.2" height="9" rx="1.6"/><rect x="32.5" y="22" width="3.2" height="9" rx="1.6"/></g>
+  </svg>`;
+  lane.append(cat);
+  const POOP = '<svg viewBox="0 0 14 12" width="14" height="12"><path fill="#7a4a1f" d="M1 11.5c-1-2 .6-3.4 2.4-3.4C2.8 6.4 4 5 5.8 5.2 5.6 3.4 7 1.4 8.6.5c-.2 1.6.8 2.6 1.8 3.4 1.4 1 1.6 2.6.6 3.6 1.8.2 3.2 1.8 2.2 4z"/><circle cx="5.6" cy="8.6" r=".8" fill="#fff"/><circle cx="8.6" cy="8.6" r=".8" fill="#fff"/></svg>';
+  let x = 20, dir = 1, mode = 'walk', until = 0, nextSquat = performance.now() + 4000 + Math.random() * 6000, last = performance.now();
+  const SPEED = 38; // px/초
+  const place = () => { cat.style.transform = `translateX(${x}px) scaleX(${dir})`; };
+  function poop(){
+    const p = document.createElement('div');
+    p.className = 'poop';
+    p.innerHTML = POOP;
+    // 엉덩이(그림의 왼쪽 끝) 바로 뒤에 떨어뜨린다
+    p.style.left = (dir > 0 ? x + 2 : x + 28) + 'px';
+    lane.append(p);
+    setTimeout(() => p.classList.add('gone'), 9000);
+    setTimeout(() => p.remove(), 10500);
+  }
+  function frame(now){
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const max = lane.clientWidth - 44;
+    if (mode === 'walk'){
+      x += dir * SPEED * dt;
+      if (x > max){ x = max; dir = -1; }
+      if (x < 0){ x = 0; dir = 1; }
+      if (now > nextSquat){
+        mode = 'squat'; until = now + 1600;
+        cat.classList.replace('walking', 'squat');
+        setTimeout(poop, 700);
+      }
+    } else if (now > until){
+      mode = 'walk';
+      cat.classList.replace('squat', 'walking');
+      nextSquat = now + 6000 + Math.random() * 9000;
+    }
+    place();
+    requestAnimationFrame(frame);
+  }
+  place();
+  requestAnimationFrame(frame);
+})();
 setInterval(renderStamp, 30000);
 </script>
 </body>
